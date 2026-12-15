@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>10music — Mon album préféré</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: #101625; color: #f4f6ff; font: 16px/1.6 system-ui, sans-serif; display: grid; place-items: center; padding: 24px; }
+    main { width: 100%; max-width: 520px; padding: clamp(24px, 6vw, 44px); background: #1b2437; border: 1px solid #39445a; border-radius: 24px; }
+    .brand { color: #b4a3ff; font-weight: 750; letter-spacing: .1em; }
+    h1 { font-size: clamp(28px, 6vw, 36px); line-height: 1.2; margin: 24px 0 16px; }
+    p { color: #c9d1e4; }
+    label { display: block; margin: 22px 0 8px; font-weight: 600; }
+    input { width: 100%; border: 1px solid #65718b; border-radius: 10px; padding: 13px 14px; background: #101625; color: #fff; font: inherit; }
+    button { width: 100%; margin-top: 28px; padding: 14px; border: 0; border-radius: 10px; background: #c0b1ff; color: #17112f; font: inherit; font-weight: 750; cursor: pointer; }
+    button:hover { background: #d2c7ff; }
+    :focus-visible { outline: 3px solid #e1d9ff; outline-offset: 4px; }
+    .note { font-size: 14px; margin-bottom: 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand">10MUSIC</div>
+    <h1>Votre album préféré ?</h1>
+    <p>Un nom, un album. Partagez votre choix musical.</p>
+    <form method="post" action="/api/choix">
+      <label for="nom">Votre nom</label>
+      <input id="nom" name="nom" autocomplete="given-name" placeholder="Ex. : Yasmine" maxlength="80" required>
+      <label for="album">Votre album préféré</label>
+      <input id="album" name="album" placeholder="Ex. : Random Access Memories" maxlength="160" required>
+      <button type="submit">Envoyer mon choix</button>
+    </form>
+    <p class="note">Votre réponse est affichée après l’envoi, sans être enregistrée.</p>
+  </main>
+</body>
+</html>
