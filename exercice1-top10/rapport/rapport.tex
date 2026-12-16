@@ -1,0 +1,734 @@
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------------
+%  Paquets
+% ------------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,babel}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black}
+
+% ------------------------------------------------------------------
+%  Couleurs et style du code
+% ------------------------------------------------------------------
+\definecolor{fond}{RGB}{246,247,251}
+\definecolor{motcle}{RGB}{125,40,175}
+\definecolor{chaine}{RGB}{20,120,60}
+\definecolor{commentaire}{RGB}{120,120,135}
+\definecolor{bleu}{RGB}{40,80,160}
+\definecolor{rouge}{RGB}{185,45,45}
+
+\lstdefinelanguage{JavaScript}{
+  keywords={async,await,const,let,var,function,return,if,else,try,catch,finally,
+            throw,new,import,from,export,true,false,null,undefined,of,in},
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]',
+  morestring=[b]",
+  morestring=[b]`,
+  sensitive=true
+}
+
+\lstset{
+  language=JavaScript,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{motcle}\bfseries,
+  stringstyle=\color{chaine},
+  commentstyle=\color{commentaire}\itshape,
+  backgroundcolor=\color{fond},
+  frame=single, rulecolor=\color{black!15},
+  numbers=left, numberstyle=\tiny\color{black!45}, numbersep=6pt,
+  breaklines=true, columns=fullflexible, keepspaces=true,
+  showstringspaces=false, tabsize=2,
+  xleftmargin=1.6em, framexleftmargin=1.4em,
+  literate=
+    {é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {â}{{\^a}}1
+    {ç}{{\c{c}}}1 {ô}{{\^o}}1 {î}{{\^i}}1 {ù}{{\`u}}1 {û}{{\^u}}1
+    {É}{{\'E}}1 {À}{{\`A}}1 {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1
+    {…}{{\ldots}}1 {—}{{---}}1 {’}{{'}}1
+}
+
+\lstdefinestyle{json}{language={},numbers=none,stringstyle=\color{chaine},
+  morestring=[b]"}
+
+% ------------------------------------------------------------------
+%  Encadrés
+% ------------------------------------------------------------------
+\newtcolorbox{retenir}[1][]{colback=blue!4,colframe=bleu,fonttitle=\bfseries,
+  title={À retenir#1},left=6pt,right=6pt,top=4pt,bottom=4pt,breakable}
+\newtcolorbox{attention}{colback=red!4,colframe=rouge,fonttitle=\bfseries,
+  title={Piège classique},left=6pt,right=6pt,top=4pt,bottom=4pt,breakable}
+
+\newcommand{\code}[1]{\texttt{#1}}
+
+% ------------------------------------------------------------------
+\title{\textbf{Top 10 Apple Music}\\[4pt]
+       \large Comprendre le code : architecture, JSON, promesses,\\
+       \code{fetch}, \code{async}/\code{await}, \code{try}/\code{catch}}
+\author{Meriem Hamri\\ ILISI2 --- Virtualisation}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+% ==================================================================
+\section{Objectif et vue d'ensemble}
+% ==================================================================
+
+L'application affiche les dix morceaux les plus écoutés sur Apple Music. La
+contrainte principale est que la liste ne doit \emph{jamais} être écrite en
+dur : à chaque ouverture de la page, et à chaque clic sur \og Actualiser \fg,
+les données sont redemandées à Apple.
+
+Le projet tient en deux fichiers utiles :
+
+\begin{itemize}[nosep]
+  \item \code{server.js} : un serveur \textbf{Node.js / Express} qui expose une
+        route \code{GET /api/top10}, interroge Apple, nettoie les données et les
+        renvoie en JSON ;
+  \item \code{public/index.html} : la page affichée dans le navigateur ; son
+        script appelle \code{/api/top10} et construit la liste.
+\end{itemize}
+
+Le serveur est empaqueté dans une image Docker (\code{node:22-alpine}) et tourne
+dans un conteneur qui écoute sur le port 8000.
+
+L'idée centrale à comprendre est qu'il y a \textbf{deux échanges HTTP
+emboîtés} : le navigateur parle à \emph{notre} serveur, et notre serveur parle
+à Apple. Dans les deux cas on utilise la même fonction, \code{fetch}, et les
+mêmes mécanismes (promesses, \code{await}, \code{try}/\code{catch}), mais
+chaque côté joue un rôle différent.
+
+% ==================================================================
+\section{Architecture}
+% ==================================================================
+
+\subsection{Les trois acteurs}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  boite/.style={draw,rounded corners=4pt,thick,align=center,minimum height=1.5cm,
+                minimum width=3.4cm,fill=white},
+  fleche/.style={-{Stealth[length=2.6mm]},thick},
+  retour/.style={-{Stealth[length=2.6mm]},thick,dashed}
+]
+  \node[boite,fill=blue!6] (nav) {\textbf{Navigateur}\\ \code{index.html}\\ \code{charger()}};
+  \node[boite,fill=violet!8,right=3.2cm of nav] (srv)
+        {\textbf{Serveur Express}\\ \code{server.js}\\ \code{app.get} + \code{parserTop}};
+  \node[boite,fill=green!7,right=3.2cm of srv] (apple)
+        {\textbf{Apple iTunes RSS}\\ \code{topsongs/limit=10}\\ \code{/json}};
+
+  \begin{scope}[on background layer]
+    \node[draw=violet!60,dashed,rounded corners=6pt,inner sep=10pt,
+          fit=(srv),label={[violet!70!black]above:\textbf{Conteneur Docker} (port 8000)}] {};
+  \end{scope}
+
+  \draw[fleche]  ([yshift=4mm]nav.east)  -- node[above,align=center]{\code{GET /}\\ \code{GET /api/top10}} ([yshift=4mm]srv.west);
+  \draw[retour]  ([yshift=-4mm]srv.west) -- node[below,align=center]{\code{index.html}\\ JSON simplifié} ([yshift=-4mm]nav.east);
+  \draw[fleche]  ([yshift=4mm]srv.east)  -- node[above]{\code{fetch} HTTP} ([yshift=4mm]apple.west);
+  \draw[retour]  ([yshift=-4mm]apple.west) -- node[below]{JSON brut} ([yshift=-4mm]srv.east);
+\end{tikzpicture}
+\caption{Architecture : le serveur sert d'intermédiaire entre la page et Apple.}
+\end{figure}
+
+\begin{description}[leftmargin=1.2em]
+  \item[Le navigateur (client).] Il charge la page HTML, puis exécute le script
+        qui demande les données. Il ne connaît \emph{que} notre serveur ; il
+        n'appelle jamais Apple directement.
+  \item[Le serveur Express (dans le conteneur).] Il joue deux rôles à la fois :
+        \emph{serveur} pour le navigateur (il répond aux requêtes) et
+        \emph{client} pour Apple (il envoie lui-même une requête).
+  \item[Apple (fournisseur, ou \og provider \fg).] Un service externe qu'on ne
+        contrôle pas : il peut être lent, en panne ou changer son format.
+\end{description}
+
+\subsection{Pourquoi un serveur intermédiaire ?}
+
+On pourrait imaginer que la page appelle Apple directement. Passer par notre
+serveur apporte plusieurs avantages :
+
+\begin{enumerate}[nosep]
+  \item \textbf{Simplification des données} : Apple renvoie un JSON très
+        imbriqué ; le serveur le réduit à des objets plats faciles à afficher.
+  \item \textbf{Un seul point de contact} : si demain on change de fournisseur
+        (ou si on passe au flux XML), seule la route change, la page reste
+        identique. C'est un découplage.
+  \item \textbf{Gestion centralisée des erreurs} : délai maximal, codes HTTP
+        502/504, messages lisibles.
+  \item \textbf{Pas de problème de CORS} : un navigateur refuse souvent de lire
+        les réponses d'un autre domaine ; un serveur n'a pas cette restriction.
+\end{enumerate}
+
+\subsection{Le conteneur et les ports}
+
+\begin{lstlisting}[language={},numbers=none]
+docker build -t top10 .
+docker run -d --name top10 -p 127.0.0.1:8081:8000 top10
+\end{lstlisting}
+
+L'option \code{-p 127.0.0.1:8081:8000} relie le port 8081 de la machine hôte
+au port 8000 \emph{à l'intérieur} du conteneur. C'est pourquoi le serveur
+écoute sur \code{0.0.0.0} (toutes les interfaces) et non sur \code{localhost} :
+vu depuis le conteneur, le trafic transmis par Docker n'arrive pas par
+l'interface locale.
+
+\begin{lstlisting}
+app.listen(PORT, '0.0.0.0', () => console.log(`Top 10 sur http://localhost:${PORT}`));
+\end{lstlisting}
+
+% ==================================================================
+\section{Les objets JSON}
+% ==================================================================
+
+\subsection{JSON : du texte, pas un objet}
+
+JSON (\emph{JavaScript Object Notation}) est un \textbf{format texte} pour
+échanger des données. Sur le réseau, il ne circule que du texte (des octets).
+Pour l'utiliser dans le programme, il faut le transformer en \textbf{objet
+JavaScript} : c'est le \emph{parsing}. L'opération inverse, transformer un
+objet en texte, est la \emph{sérialisation}.
+
+\begin{center}
+\begin{tikzpicture}[font=\small,
+  b/.style={draw,rounded corners=3pt,minimum width=3.6cm,minimum height=9mm,align=center}]
+  \node[b,fill=green!7] (t) {Texte JSON\\ \code{'\{"rang":1\}'}};
+  \node[b,fill=blue!6,right=3.2cm of t] (o) {Objet JS\\ \code{\{ rang: 1 \}}};
+  \draw[-{Stealth},thick] ([yshift=2mm]t.east) -- node[above]{\code{JSON.parse} / \code{.json()}} ([yshift=2mm]o.west);
+  \draw[-{Stealth},thick] ([yshift=-2mm]o.west) -- node[below]{\code{JSON.stringify} / \code{res.json()}} ([yshift=-2mm]t.east);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Le JSON brut d'Apple}
+
+Voici, simplifiée, la forme d'une entrée renvoyée par Apple :
+
+\begin{lstlisting}[style=json]
+{ "feed": {
+    "entry": [
+      { "im:name":   { "label": "Titre du morceau" },
+        "im:artist": { "label": "Nom de l'artiste" },
+        "im:collection": { "im:name": { "label": "Nom de l'album" } },
+        "im:image": [ { "label": "https://.../55x55.jpg" },
+                      { "label": "https://.../170x170.jpg" } ],
+        "im:price": { "label": "$1.29" },
+        "link": { "attributes": { "href": "https://music.apple.com/..." } } },
+      ...
+    ] } }
+\end{lstlisting}
+
+Trois remarques :
+\begin{itemize}[nosep]
+  \item chaque valeur utile est cachée dans un sous-objet \code{\{ "label": ... \}} ;
+  \item les clés contiennent \og \code{:} \fg{} (\code{im:name}), ce qui interdit
+        la notation pointée \code{e.im:name} : on écrit \code{e['im:name']} ;
+  \item les morceaux sont dans un \textbf{tableau} \code{feed.entry}.
+\end{itemize}
+
+\subsection{La transformation : \code{parserTop()}}
+
+\begin{lstlisting}
+function parserTop(json) {
+  let entries = json?.feed?.entry;
+  if (entries && !Array.isArray(entries)) entries = [entries]; // limit=1 : un objet, pas un tableau
+  if (!Array.isArray(entries) || entries.length === 0) {
+    throw new Error('Format de réponse Apple inattendu (feed.entry absent)');
+  }
+  return entries.map((e, i) => ({
+    rang: i + 1,
+    titre: e['im:name']?.label ?? 'Inconnu',
+    artiste: e['im:artist']?.label ?? 'Inconnu',
+    album: e['im:collection']?.['im:name']?.label ?? '',
+    image: e['im:image']?.at(-1)?.label ?? '',   // la plus grande pochette
+    prix: e['im:price']?.label ?? '',
+    lien: e.link?.attributes?.href ?? e.id?.label ?? '#',
+  }));
+}
+\end{lstlisting}
+
+\begin{itemize}
+  \item \code{?.} (\emph{chaînage optionnel}) : si \code{json} ou \code{feed}
+        n'existe pas, l'expression vaut \code{undefined} au lieu de provoquer
+        l'erreur \og \emph{Cannot read properties of undefined} \fg.
+  \item \code{??} (\emph{coalescence des nuls}) : fournit une valeur par défaut
+        (\code{'Inconnu'}) si la valeur de gauche est \code{null} ou
+        \code{undefined}.
+  \item \code{.map((e, i) => (\{...\}))} : parcourt chaque entrée et renvoie un
+        \emph{nouveau} tableau d'objets plats. Les parenthèses autour de
+        l'accolade indiquent qu'on renvoie un objet, et non un bloc de code.
+  \item \code{.at(-1)} : dernier élément du tableau d'images, c'est-à-dire la
+        plus grande pochette.
+  \item Le \code{throw} transforme un format inattendu en erreur, qui sera
+        attrapée par le \code{catch} de la route (section~\ref{sec:trycatch}).
+\end{itemize}
+
+\subsection{Le JSON renvoyé au navigateur}
+
+Après transformation, le serveur renvoie un objet simple, qui forme le
+\textbf{contrat} entre le serveur et la page :
+
+\begin{lstlisting}[style=json]
+{ "recupereLe": "2026-12-15T21:30:00.000Z",
+  "morceaux": [
+    { "rang": 1, "titre": "...", "artiste": "...", "album": "...",
+      "image": "https://...", "prix": "$1.29", "lien": "https://..." },
+    ...
+  ] }
+\end{lstlisting}
+
+En cas d'erreur, il renvoie un autre objet : \code{\{ "erreur": "message" \}}.
+
+% ==================================================================
+\section{Les promesses}
+% ==================================================================
+
+\subsection{Le problème : le réseau prend du temps}
+
+Interroger Apple prend quelques centaines de millisecondes. JavaScript
+n'exécute qu'\textbf{un seul fil} d'instructions : s'il restait bloqué à
+attendre la réponse, le serveur ne pourrait plus traiter aucune autre requête,
+et la page se figerait. Les opérations longues sont donc
+\textbf{asynchrones} : on les lance, et on est prévenu quand elles sont
+terminées.
+
+\subsection{Qu'est-ce qu'une promesse ?}
+
+Une \textbf{promesse} (\code{Promise}) est un objet qui représente un
+\emph{résultat futur}. C'est comme un ticket de retrait au pressing : on ne
+repart pas avec le vêtement, mais avec la garantie de le récupérer plus tard
+(ou d'apprendre qu'il y a eu un problème).
+
+\begin{center}
+\begin{tikzpicture}[font=\small,
+  etat/.style={draw,rounded corners=8pt,thick,minimum width=2.9cm,minimum height=9mm,align=center}]
+  \node[etat,fill=yellow!12] (p) {\textbf{pending}\\ en attente};
+  \node[etat,fill=green!10,above right=0.3cm and 2.6cm of p] (f) {\textbf{fulfilled}\\ tenue (valeur)};
+  \node[etat,fill=red!8,below right=0.3cm and 2.6cm of p] (r) {\textbf{rejected}\\ rompue (erreur)};
+  \draw[-{Stealth},thick] (p) -- node[above,sloped]{succès} (f);
+  \draw[-{Stealth},thick] (p) -- node[below,sloped]{échec} (r);
+\end{tikzpicture}
+\end{center}
+
+Une promesse ne change d'état qu'\textbf{une seule fois} : une fois tenue ou
+rompue, elle ne bouge plus.
+
+\subsection{\code{fetch} renvoie une promesse}
+
+\code{fetch(url)} ne renvoie pas les données : il renvoie immédiatement une
+\code{Promise<Response>}. La lecture se fait ensuite \textbf{en deux temps} :
+
+\begin{enumerate}[nosep]
+  \item la promesse de \code{fetch} est tenue dès que \emph{les en-têtes}
+        arrivent (code HTTP, type de contenu) : on obtient un objet
+        \code{Response} ;
+  \item le \emph{corps} (le JSON) arrive peut-être encore ; on le lit avec
+        \code{reponse.json()}, qui renvoie une \emph{deuxième} promesse.
+\end{enumerate}
+
+\begin{attention}
+La promesse de \code{fetch} n'est \textbf{rompue que pour une erreur réseau}
+(serveur injoignable, coupure, délai dépassé). Une réponse \textbf{404} ou
+\textbf{500} est une réponse valide du point de vue de \code{fetch} : la
+promesse est tenue ! C'est pourquoi le code teste lui-même
+\code{reponse.ok} (vrai pour les codes 200 à 299).
+\end{attention}
+
+\subsection{Écriture avec \code{.then()}}
+
+Avant \code{async}/\code{await}, on enchaînait les promesses ainsi :
+
+\begin{lstlisting}
+fetch(APPLE_URL(10))
+  .then(reponse => reponse.json())       // 1re promesse -> Response -> 2e promesse
+  .then(json => parserTop(json))         // 2e promesse  -> objet JS
+  .then(morceaux => console.log(morceaux))
+  .catch(err => console.error(err));     // n'importe quelle erreur de la chaîne
+\end{lstlisting}
+
+Cela fonctionne, mais devient vite difficile à lire. C'est ce que
+\code{async}/\code{await} simplifie.
+
+% ==================================================================
+\section{\code{async} et \code{await}}
+% ==================================================================
+
+\subsection{Définitions}
+
+\begin{itemize}
+  \item \code{async} placé devant une fonction indique qu'elle est
+        asynchrone : elle \textbf{renvoie toujours une promesse}, et elle a le
+        droit d'utiliser \code{await}.
+  \item \code{await} placé devant une promesse \textbf{suspend la fonction en
+        cours} jusqu'à ce que la promesse soit réglée, puis :
+        \begin{itemize}[nosep]
+          \item si elle est tenue, \code{await} \emph{renvoie la valeur} ;
+          \item si elle est rompue, \code{await} \emph{lance l'erreur}, comme
+                un \code{throw}, ce qui permet de l'attraper avec un
+                \code{catch} classique.
+        \end{itemize}
+\end{itemize}
+
+\subsection{Dans le code du serveur}
+
+\begin{lstlisting}
+app.get('/api/top10', async (req, res) => {
+  const limit = Math.min(Math.max(parseInt(req.query.limit) || 10, 1), 50);
+  try {
+    const reponse = await fetch(APPLE_URL(limit), { signal: AbortSignal.timeout(10000) });
+    if (!reponse.ok) throw new Error(`Apple a répondu ${reponse.status}`);
+    const json = await reponse.json();           // Promise -> objet JS
+    const morceaux = parserTop(json);
+    res.set('Cache-Control', 'no-store');
+    res.json({ recupereLe: new Date().toISOString(), morceaux });
+  } catch (err) { ... }
+});
+\end{lstlisting}
+
+Le même traitement qu'avec \code{.then()}, mais il se lit de haut en bas comme
+du code ordinaire : chaque \code{await} \og déballe \fg{} une promesse.
+
+\subsection{\og Suspendre \fg{} ne veut pas dire \og bloquer \fg}
+
+C'est le point le plus important. Pendant qu'une requête attend Apple, seule
+\emph{cette} fonction est en pause. La boucle d'événements de Node.js continue
+à servir les autres visiteurs, à envoyer \code{index.html}, etc. Quand la
+réponse d'Apple arrive, la fonction reprend exactement après le \code{await}.
+
+\begin{center}
+\begin{tikzpicture}[font=\small,x=1cm,y=0.75cm]
+  \draw[->] (0,0) -- (13,0) node[right]{temps};
+  \node[left] at (0,2) {Requête A};
+  \node[left] at (0,1) {Requête B};
+  \fill[violet!45] (0.2,1.8) rectangle (1.6,2.2);
+  \draw[violet!60,dashed,thick] (1.6,2) -- (7,2) node[midway,above]{\scriptsize \code{await fetch(Apple)} : A en pause};
+  \fill[violet!45] (7,1.8) rectangle (8.6,2.2);
+  \fill[blue!40] (2.2,0.8) rectangle (3.6,1.2);
+  \draw[blue!55,dashed,thick] (3.6,1) -- (9.5,1) node[midway,below]{\scriptsize B en pause};
+  \fill[blue!40] (9.5,0.8) rectangle (11,1.2);
+\end{tikzpicture}
+\end{center}
+
+\begin{retenir}
+\code{async} $\Rightarrow$ la fonction renvoie une promesse.
+\code{await} $\Rightarrow$ \og attends le résultat de cette promesse \fg{}, sans
+bloquer le reste du programme. \code{await} n'est utilisable que dans une
+fonction \code{async} (ou au niveau d'un module).
+\end{retenir}
+
+% ==================================================================
+\section{\code{fetch} des deux côtés}
+% ==================================================================
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}l X X@{}}
+\toprule
+ & Côté serveur (\code{server.js}) & Côté navigateur (\code{index.html}) \\
+\midrule
+Appel & \code{fetch(APPLE\_URL(limit), \{ signal \})} & \code{fetch('/api/top10')} \\
+Destination & Apple, URL absolue & notre serveur, URL \emph{relative} \\
+Délai maximal & 10~s via \code{AbortSignal.timeout(10000)} & aucun (géré par le serveur) \\
+Résultat attendu & JSON brut d'Apple & JSON simplifié \code{\{recupereLe, morceaux\}} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+L'URL relative \code{'/api/top10'} est résolue par rapport à l'adresse de la
+page : que l'on ouvre \code{localhost:8000} (sans Docker) ou
+\code{localhost:8081} (avec Docker), l'appel va au bon serveur sans modifier
+le code.
+
+Le paramètre \code{signal: AbortSignal.timeout(10000)} annule la requête si
+Apple n'a pas répondu en 10 secondes : la promesse est alors rompue avec une
+erreur \code{TimeoutError}. Sans lui, un Apple très lent ferait attendre le
+visiteur indéfiniment.
+
+% ==================================================================
+\section{La gestion des erreurs : \code{try} / \code{catch} / \code{finally}}
+\label{sec:trycatch}
+% ==================================================================
+
+\subsection{Principe}
+
+\begin{itemize}[nosep]
+  \item \code{try \{ ... \}} : le code \og normal \fg, qui peut échouer ;
+  \item \code{catch (err) \{ ... \}} : exécuté seulement si une erreur est
+        lancée dans le \code{try} (par un \code{throw} ou par un \code{await}
+        dont la promesse est rompue) ;
+  \item \code{finally \{ ... \}} : exécuté \textbf{dans tous les cas}, succès ou
+        erreur.
+\end{itemize}
+
+Dès qu'une erreur survient, la suite du \code{try} est \emph{sautée} : on
+passe directement au \code{catch}.
+
+\subsection{Côté serveur : traduire l'erreur en code HTTP}
+
+\begin{lstlisting}
+  } catch (err) {
+    const timeout = err.name === 'TimeoutError' || err.name === 'AbortError';
+    console.error('Erreur /api/top10 :', err);
+    res.status(timeout ? 504 : 502).json({
+      erreur: timeout ? 'Apple a mis trop de temps à répondre (timeout 10 s).'
+                      : `Impossible de récupérer le top Apple : ${err.message}`,
+    });
+  }
+\end{lstlisting}
+
+Le serveur ne plante jamais : il renvoie toujours une réponse JSON, avec un
+code HTTP qui décrit le problème. Les codes 502 et 504 sont ceux d'une
+\emph{passerelle} : ils signifient \og ce n'est pas moi qui suis en panne,
+c'est le service derrière moi \fg.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}X l l@{}}
+\toprule
+Situation & Où naît l'erreur & Réponse \\
+\midrule
+Apple ne répond pas en 10~s & rejet de \code{await fetch} & \textbf{504} Gateway Timeout \\
+Apple renvoie 404, 500\ldots & \code{throw} après \code{!reponse.ok} & \textbf{502} Bad Gateway \\
+Corps qui n'est pas du JSON & rejet de \code{await reponse.json()} & \textbf{502} \\
+\code{feed.entry} absent & \code{throw} dans \code{parserTop} & \textbf{502} \\
+Tout va bien & --- & \textbf{200} + morceaux \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Côté navigateur : des messages précis pour l'utilisateur}
+
+\begin{lstlisting}
+async function charger() {
+  meta.textContent = 'Chargement…';
+  btn.disabled = true;
+  try {
+    let reponse;
+    try {
+      reponse = await fetch('/api/top10');               // promesse -> objet Response
+    } catch {
+      throw new Error('Serveur injoignable (réseau coupé ou serveur arrêté).');
+    }
+    let data;
+    try {
+      data = await reponse.json();                       // promesse -> objet JS
+    } catch {
+      throw new Error('Réponse invalide du serveur (HTTP ' + reponse.status + ').');
+    }
+    if (!reponse.ok) throw new Error(data.erreur || 'Erreur HTTP ' + reponse.status);
+    if (!Array.isArray(data.morceaux) || data.morceaux.length === 0) throw new Error('Aucun morceau reçu.');
+    liste.replaceChildren(...data.morceaux.map(m => { /* création des <li> */ }));
+    meta.textContent = 'Récupéré chez Apple le ' + new Date(data.recupereLe).toLocaleString('fr-FR');
+  } catch (e) {
+    liste.replaceChildren();
+    meta.innerHTML = '<span class="err">' + esc(e.message) + '</span>';
+  } finally {
+    btn.disabled = false;
+  }
+}
+\end{lstlisting}
+
+Le schéma est \og attraper puis relancer \fg{} :
+
+\begin{itemize}
+  \item les deux \code{try} \textbf{internes} attrapent une erreur technique
+        peu parlante (\emph{Failed to fetch}, \emph{Unexpected token}) et la
+        \emph{remplacent} par un message clair, relancé avec \code{throw} ;
+  \item le \code{try} \textbf{externe} reçoit toutes les erreurs, quelle que
+        soit leur origine, et a une seule responsabilité : vider la liste et
+        afficher le message en rouge ;
+  \item le \code{finally} réactive le bouton dans tous les cas ; sans lui, une
+        erreur laisserait le bouton grisé pour toujours.
+\end{itemize}
+
+Le message envoyé par le serveur (\code{data.erreur}) est réutilisé tel quel :
+le serveur explique, la page affiche. Enfin, \code{esc()} remplace les
+caractères \code{< > \& " '} avant toute insertion en HTML, pour qu'un texte
+venu d'Apple ne puisse pas injecter de code dans la page.
+
+% ==================================================================
+\section{\code{reponse.json()} et \code{res.json()} : deux choses différentes}
+% ==================================================================
+
+Les deux noms se ressemblent, mais ils agissent dans des sens opposés.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}l X X@{}}
+\toprule
+ & \code{reponse.json()} & \code{res.json(obj)} \\
+\midrule
+Appartient à & l'objet \code{Response} de \code{fetch} & l'objet \code{res} d'Express \\
+Qui l'utilise & celui qui \emph{reçoit} une réponse (client) & celui qui \emph{envoie} une réponse (serveur) \\
+Sens & texte JSON $\rightarrow$ objet JS (\emph{parse}) & objet JS $\rightarrow$ texte JSON (\emph{sérialise}) \\
+Renvoie & une \textbf{promesse} : il faut \code{await} & rien d'utile ; synchrone, pas d'\code{await} \\
+Effet & lit le corps de la réponse & envoie la réponse, ajoute \code{Content-Type: application/json} \\
+Dans le projet & serveur (lecture d'Apple) et navigateur (lecture de \code{/api/top10}) & serveur uniquement \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Le parcours complet d'une donnée fait apparaître les deux :
+
+\begin{center}
+\begin{tikzpicture}[font=\small,
+  b/.style={draw,rounded corners=3pt,align=center,minimum height=9mm,inner sep=4pt}]
+  \node[b,fill=green!7] (a) {Apple\\ texte JSON};
+  \node[b,fill=violet!8,right=1.1cm of a] (s1) {serveur\\ objet brut};
+  \node[b,fill=violet!8,right=1.1cm of s1] (s2) {serveur\\ \code{Morceau[]}};
+  \node[b,fill=yellow!10,right=1.1cm of s2] (h) {HTTP\\ texte JSON};
+  \node[b,fill=blue!6,right=1.1cm of h] (n) {navigateur\\ objet};
+  \draw[-{Stealth},thick] (a) -- node[above]{\scriptsize\code{reponse}} node[below]{\scriptsize\code{.json()}} (s1);
+  \draw[-{Stealth},thick] (s1) -- node[above]{\scriptsize\code{parser}} node[below]{\scriptsize\code{Top()}} (s2);
+  \draw[-{Stealth},thick] (s2) -- node[above]{\scriptsize\code{res}} node[below]{\scriptsize\code{.json()}} (h);
+  \draw[-{Stealth},thick] (h) -- node[above]{\scriptsize\code{reponse}} node[below]{\scriptsize\code{.json()}} (n);
+\end{tikzpicture}
+\end{center}
+
+\code{Response} propose d'autres méthodes de lecture du corps, toutes
+asynchrones : \code{.text()} pour du texte brut (par exemple le flux XML
+d'Apple, qu'il faudrait ensuite passer à un parser XML), \code{.blob()} pour
+une image ou un fichier.
+
+% ==================================================================
+\section{Le rôle de \code{app.get()} et d'Express}
+% ==================================================================
+
+\begin{lstlisting}
+const app = express();                 // l'application web
+app.get('/api/top10', async (req, res) => { ... });
+app.use(express.static(fileURLToPath(new URL('public', import.meta.url))));
+app.listen(PORT, '0.0.0.0', ...);
+\end{lstlisting}
+
+\begin{itemize}
+  \item \code{app.get(chemin, gestionnaire)} déclare une \textbf{route} :
+        \og quand une requête HTTP \code{GET} arrive sur \code{/api/top10},
+        exécute cette fonction \fg. On \emph{enregistre} la fonction ; elle
+        n'est pas exécutée tout de suite, mais à chaque requête.
+  \item Le gestionnaire reçoit deux objets :
+        \code{req} (la requête : \code{req.query.limit}, en-têtes\ldots) et
+        \code{res} (la réponse à construire : \code{res.status()},
+        \code{res.set()}, \code{res.json()}).
+  \item \code{express.static('public')} sert les fichiers du dossier
+        \code{public} : une requête \code{GET /} renvoie \code{index.html}.
+        Seule l'interface est statique, les données ne le sont jamais.
+  \item Si aucune route ne correspond, Express répond \textbf{404}.
+  \item \code{app.listen} démarre réellement le serveur sur le port 8000.
+\end{itemize}
+
+Le paramètre \code{limit} est lu dans l'URL (\code{/api/top10?limit=25}),
+converti en entier et borné entre 1 et 50, avec 10 par défaut :
+\code{Math.min(Math.max(parseInt(req.query.limit) || 10, 1), 50)}. On ne fait
+jamais confiance à une valeur venue de l'extérieur.
+
+L'en-tête \code{Cache-Control: no-store} interdit au navigateur de garder la
+réponse en cache : chaque clic sur \og Actualiser \fg{} provoque bien un
+nouvel appel à Apple.
+
+% ==================================================================
+\section{Déroulement complet d'une requête}
+% ==================================================================
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\small,x=1cm,y=-0.62cm,
+  tete/.style={draw,rounded corners=3pt,fill=white,minimum width=2.4cm,minimum height=8mm,align=center},
+  msg/.style={-{Stealth[length=2.2mm]},thick},
+  rep/.style={-{Stealth[length=2.2mm]},thick,dashed},
+  note/.style={font=\scriptsize,fill=yellow!12,draw=black!20,inner sep=2pt,align=left}]
+  % acteurs
+  \node[tete] (u) at (0,0)   {Utilisateur};
+  \node[tete,fill=blue!6] (b) at (3.6,0) {Navigateur\\ \code{charger()}};
+  \node[tete,fill=violet!8] (s) at (8,0) {Express\\ \code{app.get}};
+  \node[tete,fill=green!7] (a) at (12.4,0) {Apple RSS};
+  \foreach \x in {0,3.6,8,12.4} \draw[black!35,dashed] (\x,0.9) -- (\x,17.5);
+
+  \draw[msg] (0,2)    -- node[above]{ouvre la page} (3.6,2);
+  \draw[msg] (3.6,3)  -- node[above]{\code{GET /}} (8,3);
+  \draw[rep] (8,4)    -- node[above]{\code{index.html}} (3.6,4);
+  \draw[msg] (3.6,5.5)-- node[above]{\code{await fetch('/api/top10')}} (8,5.5);
+  \node[note,anchor=west] at (8.15,6.6) {\code{limit} borné entre 1 et 50};
+  \draw[msg] (8,7.8)  -- node[above]{\code{await fetch(APPLE\_URL)}} (12.4,7.8);
+  \draw[rep] (12.4,9) -- node[above]{200 + JSON brut} (8,9);
+  \node[note,anchor=west] at (8.15,10.3) {\code{await reponse.json()}\\ \code{parserTop(json)}};
+  \draw[rep] (8,12)   -- node[above]{\code{res.json(\{recupereLe, morceaux\})}} (3.6,12);
+  \node[note,anchor=east] at (3.45,13.2) {\code{await reponse.json()}\\ création des \code{<li>}};
+  \draw[rep] (3.6,14.5) -- node[above]{liste affichée} (0,14.5);
+  \draw[msg] (0,16)   -- node[above]{clic \og Actualiser \fg} (3.6,16);
+  \node[font=\scriptsize\itshape,anchor=west] at (3.75,16.9) {\ldots{} tout recommence depuis \code{fetch('/api/top10')}};
+\end{tikzpicture}
+\caption{Diagramme de séquence : flèches pleines = requêtes, pointillées = réponses.}
+\end{figure}
+
+On voit que le serveur est à la fois \emph{appelé} (par le navigateur) et
+\emph{appelant} (vers Apple). Les deux \code{await} du navigateur encadrent
+les deux \code{await} du serveur : la réponse au navigateur ne part qu'une
+fois que celle d'Apple est arrivée et a été transformée.
+
+% ==================================================================
+\section{Réponses aux questions \og Network \fg}
+% ==================================================================
+
+\paragraph{1. Quel est le rôle de \code{app.get()} ?}
+Il déclare une route Express : il associe la méthode HTTP \code{GET} et le
+chemin \code{/api/top10} à une fonction \code{(req, res)} qui sera exécutée à
+chaque requête correspondante. \code{req} décrit la requête reçue, \code{res}
+sert à construire et envoyer la réponse. Sans route correspondante, Express
+renvoie 404.
+
+\paragraph{2. \code{async} / \code{await} ?}
+Les opérations réseau (\code{fetch}, \code{.json()}) renvoient des promesses.
+\code{async} rend une fonction asynchrone : elle renvoie une promesse et peut
+utiliser \code{await}. \code{await} suspend \emph{seulement cette fonction}
+jusqu'au résultat de la promesse, sans bloquer le serveur, qui continue à
+traiter d'autres requêtes. Si la promesse est rompue, \code{await} lance une
+erreur que l'on attrape avec \code{try}/\code{catch}. Le code se lit ainsi de
+haut en bas, au lieu d'une chaîne de \code{.then()}.
+
+\paragraph{3. \code{reponse.json()} / \code{res.json()} ?}
+\code{reponse.json()} est une méthode de l'objet \code{Response} obtenu par
+\code{fetch}, utilisée par celui qui \emph{reçoit} : elle lit le corps et
+convertit le texte JSON en objet JavaScript ; elle renvoie une promesse, donc
+on écrit \code{await}. L'alternative \code{reponse.text()} renvoie le texte
+brut, utile si la réponse n'est pas du JSON (XML par exemple).
+\code{res.json(obj)} est une méthode d'Express, utilisée par le serveur qui
+\emph{envoie} : elle convertit l'objet en texte JSON, ajoute l'en-tête
+\code{Content-Type: application/json} et envoie la réponse ; elle est
+synchrone.
+
+% ==================================================================
+\section{Conclusion}
+% ==================================================================
+
+Ce petit projet concentre les briques d'une application web moderne :
+
+\begin{itemize}[nosep]
+  \item une \textbf{architecture en couches} (page, serveur intermédiaire,
+        fournisseur externe) où chaque couche a une responsabilité claire ;
+  \item le \textbf{JSON} comme format d'échange, avec une étape de
+        transformation qui découple notre application du format d'Apple ;
+  \item les \textbf{promesses} et \code{async}/\code{await} pour attendre le
+        réseau sans bloquer ;
+  \item une \textbf{gestion d'erreurs} à deux niveaux : le serveur traduit les
+        pannes en codes HTTP, la page les traduit en messages lisibles ;
+  \item la \textbf{conteneurisation} avec Docker, qui rend l'ensemble
+        reproductible sur n'importe quelle machine.
+\end{itemize}
+
+Pistes d'amélioration : ajouter un second fournisseur (flux XML) derrière la
+même route, ou un cache de quelques minutes côté serveur pour éviter
+d'interroger Apple à chaque clic.
+
+\end{document}

@@ -45,6 +45,8 @@ flowchart LR
 
 Port : `-p 127.0.0.1:8081:8000` relie le port 8081 de l'hôte au port 8000 du conteneur ; le serveur écoute sur `0.0.0.0` pour accepter le trafic venant de Docker.
 
+> Les diagrammes ci-dessous sont au niveau analyse. Les versions **de conception** (classes typées avec stéréotypes, séquence détaillée avec tous les cas d'erreur) sont dans [CONCEPTION.md](CONCEPTION.md).
+
 ## Diagramme de séquence : cycle d'une requête
 
 ```mermaid

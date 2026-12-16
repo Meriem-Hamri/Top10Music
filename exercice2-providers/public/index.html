@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Top 10 Music</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #101625; color: #f4f6ff; font: 16px/1.5 system-ui, sans-serif; padding: 24px; }
+    main { max-width: 640px; margin: 0 auto; }
+    h1 { margin: 0 0 4px; }
+    .meta { color: #9aa6c4; font-size: 14px; margin-bottom: 16px; }
+    .barre { display: flex; gap: 10px; flex-wrap: wrap; }
+    select, button { padding: 10px 14px; border-radius: 10px; font: inherit; }
+    select { background: #1b2437; color: #f4f6ff; border: 1px solid #39445a; }
+    button { border: 0; background: #c0b1ff; color: #17112f; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: default; }
+    ol { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 10px; }
+    li { display: flex; gap: 14px; align-items: center; background: #1b2437; border: 1px solid #39445a; border-radius: 14px; padding: 10px 14px; }
+    .rang { width: 28px; font-weight: 800; color: #b4a3ff; text-align: center; }
+    img { width: 56px; height: 56px; border-radius: 8px; background: #2a3550; flex: none; }
+    .infos { flex: 1; min-width: 0; }
+    .t { font-weight: 650; } .a { color: #c9d1e4; font-size: 14px; }
+    .d { color: #9aa6c4; font-size: 14px; font-variant-numeric: tabular-nums; }
+    a { color: inherit; text-decoration: none; } a:hover { text-decoration: underline; }
+    .err { color: #ff9b9b; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Top 10 Music</h1>
+  <div class="meta" id="meta">Chargement…</div>
+  <div class="barre">
+    <select id="provider" aria-label="Source du classement">
+      <option value="apple">Apple Music</option>
+      <option value="spotify">Spotify</option>
+    </select>
+    <button id="btn">Actualiser</button>
+  </div>
+  <ol id="liste"></ol>
+</main>
+<script>
+  const liste = document.getElementById('liste');
+  const meta = document.getElementById('meta');
+  const btn = document.getElementById('btn');
+  const choixProvider = document.getElementById('provider');
+  const NOMS = { apple: 'Apple Music', spotify: 'Spotify' };
+
+  async function charger() {
+    meta.textContent = 'Chargement…';
+    btn.disabled = true;
+    try {
+      let reponse;
+      try {
+        reponse = await fetch('/api/top10?provider=' + encodeURIComponent(choixProvider.value));
+      } catch {
+        throw new Error('Serveur injoignable (réseau coupé ou serveur arrêté).');
+      }
+      let data;
+      try {
+        data = await reponse.json();
+      } catch {
+        throw new Error('Réponse invalide du serveur (HTTP ' + reponse.status + ').');
+      }
+      if (!reponse.ok) throw new Error(data.erreur || 'Erreur HTTP ' + reponse.status);
+      if (!Array.isArray(data.morceaux) || data.morceaux.length === 0) throw new Error('Aucun morceau reçu.');
+      afficher(data);
+    } catch (e) {
+      liste.replaceChildren();
+      meta.innerHTML = '<span class="err">' + esc(e.message) + '</span>';
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function afficher(rep) {
+    liste.replaceChildren(...rep.morceaux.map(m => {
+      const li = document.createElement('li');
+      const sousTitre = m.album ? esc(m.artiste) + ' — ' + esc(m.album) : esc(m.artiste);
+      li.innerHTML = `<span class="rang">${esc(m.rang)}</span>
+        <img alt="" src="${esc(m.image)}">
+        <div class="infos"><div class="t"><a href="${esc(m.lien)}" target="_blank" rel="noopener">${esc(m.titre)}</a></div>
+        <div class="a">${sousTitre}</div></div>
+        ${m.duree ? `<span class="d">${esc(m.duree)}</span>` : ''}`;
+      return li;
+    }));
+    meta.textContent = 'Source : ' + (NOMS[rep.provider] || rep.provider)
+      + ' · récupéré le ' + new Date(rep.recupereLe).toLocaleString('fr-FR');
+  }
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  btn.addEventListener('click', charger);
+  choixProvider.addEventListener('change', charger);
+  charger();
+</script>
+</body>
+</html>

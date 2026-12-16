@@ -1,0 +1,218 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1290 1675" width="1290" height="1675">
+<defs>
+<style>
+ text{font-family:"Segoe UI",Helvetica,Arial,sans-serif;fill:#222}
+ .st{font-size:11px;fill:#666;text-anchor:middle}
+ .nm{font-size:15px;font-weight:700;text-anchor:middle}
+ .fi{font-family:Consolas,"Courier New",monospace;font-size:10.5px;fill:#777;text-anchor:middle}
+ .it{font-style:italic}
+ .mb{font-family:Consolas,"Courier New",monospace;font-size:12px}
+ .lb{font-size:11.5px;fill:#444;font-style:italic}
+ .ti{font-size:20px;font-weight:700}
+</style>
+<marker id="triangle" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto"><path d="M0,0 L12,6 L0,12 Z" fill="#fff" stroke="#2f5fb3" stroke-width="1.3"/></marker>
+<marker id="ouverte" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#444" stroke-width="1.5"/></marker>
+<marker id="losange" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" orient="auto"><path d="M1,5 L8,1 L15,5 L8,9 Z" fill="#fff" stroke="#333" stroke-width="1.3"/></marker>
+<marker id="plein" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="16" markerHeight="10" orient="auto"><path d="M1,5 L8,1 L15,5 L8,9 Z" fill="#333" stroke="#333" stroke-width="1.3"/></marker>
+</defs>
+<rect width="1290" height="1675" fill="#ffffff"/>
+<text x="30" y="36" class="ti">Exercice 2 — Diagramme de classes (implémentation)</text>
+<path d="M590,202 L590,285" fill="none" stroke="#333" stroke-width="1.5" marker-start="url(#plein)" marker-end="url(#ouverte)"/>
+<text x="602" y="248" class="lb" text-anchor="start">crée et route GET /api/top10</text>
+<path d="M667,146 L875,146 L875,700 L831,700" fill="none" stroke="#777" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ouverte)"/>
+<text x="883" y="418" class="lb" text-anchor="start">crée (new)</text>
+<path d="M667,92 L904,92" fill="none" stroke="#999" stroke-width="1.2" stroke-dasharray="3 3"/>
+<path d="M165,236 L165,325 L380,325" fill="none" stroke="#777" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ouverte)"/>
+<text x="175" y="317" class="lb" text-anchor="start">«HTTP» GET /api/top10</text>
+<path d="M590,417 L590,485" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#ouverte)"/>
+<text x="600" y="455" class="lb" text-anchor="start">utilise</text>
+<path d="M590,630 L590,585" fill="none" stroke="#2f5fb3" stroke-width="1.5" stroke-dasharray="7 5" marker-end="url(#triangle)"/>
+<text x="602" y="612" class="lb" text-anchor="start">implémente</text>
+<path d="M590,782 L590,895" fill="none" stroke="#333" stroke-width="1.5" marker-start="url(#losange)"/>
+<text x="600" y="812" class="lb">providers</text>
+<text x="600" y="887" class="lb">1..*</text>
+<path d="M410,1095 L410,1055 L590,1055 L590,1010" fill="none" stroke="#2f5fb3" stroke-width="1.5" stroke-dasharray="7 5" marker-end="url(#triangle)"/>
+<path d="M850,1095 L850,1055 L590,1055" fill="none" stroke="#2f5fb3" stroke-width="1.5" stroke-dasharray="7 5" marker-end="url(#triangle)"/>
+<text x="600" y="1045" class="lb">implémente</text>
+<path d="M831,755 L1045,755" fill="none" stroke="#777" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ouverte)"/>
+<text x="968" y="748" class="lb" text-anchor="middle">crée</text>
+<path d="M348,712 L283,712" fill="none" stroke="#777" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ouverte)"/>
+<text x="316" y="706" class="lb" text-anchor="middle">lance</text>
+<path d="M252,1160 L242,1160" fill="none" stroke="#777" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ouverte)"/>
+<text x="247" y="1153" class="lb" text-anchor="middle">lance</text>
+<path d="M698,1281 L698,1309 L130,1309 L130,1247" fill="none" stroke="#777" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ouverte)"/>
+<text x="706" y="1303" class="lb" text-anchor="start">lance</text>
+<path d="M410,1230 L410,1455 L542,1455" fill="none" stroke="#777" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ouverte)"/>
+<text x="418" y="1425" class="lb" text-anchor="start">crée</text>
+<path d="M850,1281 L850,1455 L717,1455" fill="none" stroke="#777" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ouverte)"/>
+<text x="858" y="1425" class="lb" text-anchor="start">crée</text>
+<path d="M1150,779 L1150,1515 L717,1515" fill="none" stroke="#333" stroke-width="1.5" marker-start="url(#losange)"/>
+<text x="1160" y="799" class="lb">1</text>
+<text x="727" y="1507" class="lb">1..50</text>
+<text x="1160" y="1147.0" class="lb">morceaux</text>
+<path d="M904.0,60 L1256.0,60 L1270.0,74 L1270.0,248 L904.0,248 Z" fill="#fffbea" stroke="#c9b25a" stroke-width="1.3"/>
+<path d="M1256.0,60 L1256.0,74 L1270.0,74" fill="none" stroke="#c9b25a" stroke-width="1.3"/>
+<text x="916.0" y="82" class="mb" style="fill:#888">// server.js : assemblage des objets</text>
+<text x="916.0" y="99" class="mb" style="fill:#222">const service = new MusicService([</text>
+<text x="916.0" y="116" class="mb" style="fill:#222">  new AppleProvider(),</text>
+<text x="916.0" y="133" class="mb" style="fill:#222">  new SpotifyProvider(),</text>
+<text x="916.0" y="150" class="mb" style="fill:#222">]);</text>
+<text x="916.0" y="167" class="mb" style="fill:#222">const controller = new MusicController(service);</text>
+<text x="916.0" y="184" class="mb" style="fill:#222">app.get(&#x27;/api/top10&#x27;, (req, res) =&gt;</text>
+<text x="916.0" y="201" class="mb" style="fill:#222">  controller.getTop10(req, res));</text>
+<text x="916.0" y="218" class="mb" style="fill:#222">app.use(express.static(&#x27;public&#x27;));</text>
+<text x="916.0" y="235" class="mb" style="fill:#222">app.listen(8000, &#x27;0.0.0.0&#x27;);</text>
+<rect x="513" y="70" width="154" height="132" rx="5" fill="#eef1f5" stroke="#4f5d75" stroke-width="1.7"/>
+<path d="M513,131 L513,75 Q513,70 518,70 L662,70 Q667,70 667,75 L667,131 Z" fill="#4f5d75" fill-opacity="0.14"/>
+<text x="590" y="87" class="st">«module»</text>
+<text x="590" y="106" class="nm">server.js</text>
+<text x="590" y="122" class="fi">server.js</text>
+<line x1="513" y1="131" x2="667" y2="131" stroke="#4f5d75" stroke-width="1.2"/>
+<text x="525" y="151" class="mb">-app : Express</text>
+<text x="525" y="168" class="mb">-PORT : int = 8000</text>
+<line x1="513" y1="175" x2="667" y2="175" stroke="#4f5d75" stroke-width="1.2"/>
+<text x="525" y="195" class="mb">+demarrer() : void</text>
+<rect x="25" y="70" width="280" height="166" rx="5" fill="#e9f1fd" stroke="#3a6fc4" stroke-width="1.7"/>
+<path d="M25,131 L25,75 Q25,70 30,70 L300,70 Q305,70 305,75 L305,131 Z" fill="#3a6fc4" fill-opacity="0.14"/>
+<text x="165" y="87" class="st">«boundary»</text>
+<text x="165" y="106" class="nm">PageTop10</text>
+<text x="165" y="122" class="fi">public/index.html</text>
+<line x1="25" y1="131" x2="305" y2="131" stroke="#3a6fc4" stroke-width="1.2"/>
+<text x="37" y="151" class="mb">-liste : HTMLOListElement</text>
+<text x="37" y="168" class="mb">-choixProvider : HTMLSelectElement</text>
+<line x1="25" y1="175" x2="305" y2="175" stroke="#3a6fc4" stroke-width="1.2"/>
+<text x="37" y="195" class="mb">+charger() : Promise&lt;void&gt;</text>
+<text x="37" y="212" class="mb">-afficher(rep : ReponseTop10) : void</text>
+<text x="37" y="229" class="mb">-esc(s : any) : string</text>
+<rect x="380" y="285" width="420" height="132" rx="5" fill="#f1ecfc" stroke="#7d5cc6" stroke-width="1.7"/>
+<path d="M380,346 L380,290 Q380,285 385,285 L795,285 Q800,285 800,290 L800,346 Z" fill="#7d5cc6" fill-opacity="0.14"/>
+<text x="590" y="302" class="st">«control»</text>
+<text x="590" y="321" class="nm">MusicController</text>
+<text x="590" y="337" class="fi">src/controllers/MusicController.js</text>
+<line x1="380" y1="346" x2="800" y2="346" stroke="#7d5cc6" stroke-width="1.2"/>
+<text x="392" y="366" class="mb">-service : IMusicService</text>
+<line x1="380" y1="373" x2="800" y2="373" stroke="#7d5cc6" stroke-width="1.2"/>
+<text x="392" y="393" class="mb">+getTop10(req : Request, res : Response) : Promise&lt;void&gt;</text>
+<text x="392" y="410" class="mb">-envoyerErreur(err : Error, res : Response) : void</text>
+<rect x="348" y="485" width="483" height="100" rx="5" fill="#ffffff" stroke="#2f5fb3" stroke-width="1.7"/>
+<path d="M348,546 L348,490 Q348,485 353,485 L826,485 Q831,485 831,490 L831,546 Z" fill="#2f5fb3" fill-opacity="0.14"/>
+<text x="590" y="502" class="st">«interface»</text>
+<text x="590" y="521" class="nm it">IMusicService</text>
+<text x="590" y="537" class="fi">src/services/IMusicService.js</text>
+<line x1="348" y1="546" x2="831" y2="546" stroke="#2f5fb3" stroke-width="1.2"/>
+<line x1="348" y1="558" x2="831" y2="558" stroke="#2f5fb3" stroke-width="1.2"/>
+<text x="360" y="578" class="mb">+getTop10(provider : string, limit : int) : Promise&lt;ReponseTop10&gt;</text>
+<rect x="348" y="630" width="483" height="152" rx="5" fill="#f1ecfc" stroke="#7d5cc6" stroke-width="1.7"/>
+<path d="M348,677 L348,635 Q348,630 353,630 L826,630 Q831,630 831,635 L831,677 Z" fill="#7d5cc6" fill-opacity="0.14"/>
+<text x="590" y="651" class="nm">MusicService</text>
+<text x="590" y="667" class="fi">src/services/MusicService.js</text>
+<line x1="348" y1="677" x2="831" y2="677" stroke="#7d5cc6" stroke-width="1.2"/>
+<text x="360" y="697" class="mb">-providers : Map&lt;string, IMusicProvider&gt;</text>
+<text x="360" y="714" class="mb">-providerParDefaut : string = &quot;apple&quot;</text>
+<line x1="348" y1="721" x2="831" y2="721" stroke="#7d5cc6" stroke-width="1.2"/>
+<text x="360" y="741" class="mb">+getTop10(provider : string, limit : int) : Promise&lt;ReponseTop10&gt;</text>
+<text x="360" y="758" class="mb">-choisirProvider(nom : string) : IMusicProvider</text>
+<text x="360" y="775" class="mb">-bornerLimit(limit : any) : int</text>
+<rect x="432" y="895" width="315" height="115" rx="5" fill="#ffffff" stroke="#2f5fb3" stroke-width="1.7"/>
+<path d="M432,956 L432,900 Q432,895 437,895 L742,895 Q747,895 747,900 L747,956 Z" fill="#2f5fb3" fill-opacity="0.14"/>
+<text x="590" y="912" class="st">«interface»</text>
+<text x="590" y="931" class="nm it">IMusicProvider</text>
+<text x="590" y="947" class="fi">src/providers/IMusicProvider.js</text>
+<line x1="432" y1="956" x2="747" y2="956" stroke="#2f5fb3" stroke-width="1.2"/>
+<text x="444" y="976" class="mb">+nom : string</text>
+<line x1="432" y1="983" x2="747" y2="983" stroke="#2f5fb3" stroke-width="1.2"/>
+<text x="444" y="1003" class="mb">+getTop(limit : int) : Promise&lt;Morceau[]&gt;</text>
+<rect x="252" y="1095" width="315" height="135" rx="5" fill="#eaf7ee" stroke="#3c8a55" stroke-width="1.7"/>
+<path d="M252,1142 L252,1100 Q252,1095 257,1095 L562,1095 Q567,1095 567,1100 L567,1142 Z" fill="#3c8a55" fill-opacity="0.14"/>
+<text x="410" y="1116" class="nm">AppleProvider</text>
+<text x="410" y="1132" class="fi">src/providers/AppleProvider.js</text>
+<line x1="252" y1="1142" x2="567" y2="1142" stroke="#3c8a55" stroke-width="1.2"/>
+<text x="264" y="1162" class="mb">+nom : string = &quot;apple&quot;</text>
+<text x="264" y="1179" class="mb">-URL : string</text>
+<line x1="252" y1="1186" x2="567" y2="1186" stroke="#3c8a55" stroke-width="1.2"/>
+<text x="264" y="1206" class="mb">+getTop(limit : int) : Promise&lt;Morceau[]&gt;</text>
+<text x="264" y="1223" class="mb">-convertir(json : object) : Morceau[]</text>
+<rect x="658" y="1095" width="385" height="186" rx="5" fill="#eaf7ee" stroke="#3c8a55" stroke-width="1.7"/>
+<path d="M658,1142 L658,1100 Q658,1095 663,1095 L1038,1095 Q1043,1095 1043,1100 L1043,1142 Z" fill="#3c8a55" fill-opacity="0.14"/>
+<text x="850" y="1116" class="nm">SpotifyProvider</text>
+<text x="850" y="1132" class="fi">src/providers/SpotifyProvider.js</text>
+<line x1="658" y1="1142" x2="1043" y2="1142" stroke="#3c8a55" stroke-width="1.2"/>
+<text x="670" y="1162" class="mb">+nom : string = &quot;spotify&quot;</text>
+<text x="670" y="1179" class="mb">-EMBED_URL : string</text>
+<text x="670" y="1196" class="mb">-OEMBED_URL : string</text>
+<line x1="658" y1="1203" x2="1043" y2="1203" stroke="#3c8a55" stroke-width="1.2"/>
+<text x="670" y="1223" class="mb">+getTop(limit : int) : Promise&lt;Morceau[]&gt;</text>
+<text x="670" y="1240" class="mb">-extraireTitres(html : string) : object[]</text>
+<text x="670" y="1257" class="mb">-recupererPochette(lien : string) : Promise&lt;string&gt;</text>
+<text x="670" y="1274" class="mb">-formaterDuree(ms : number) : string</text>
+<rect x="1045" y="645" width="210" height="134" rx="5" fill="#fff7e0" stroke="#b8901e" stroke-width="1.7"/>
+<path d="M1045,706 L1045,650 Q1045,645 1050,645 L1250,645 Q1255,645 1255,650 L1255,706 Z" fill="#b8901e" fill-opacity="0.14"/>
+<text x="1150" y="662" class="st">«entity»</text>
+<text x="1150" y="681" class="nm">ReponseTop10</text>
+<text x="1150" y="697" class="fi">src/models/ReponseTop10.js</text>
+<line x1="1045" y1="706" x2="1255" y2="706" stroke="#b8901e" stroke-width="1.2"/>
+<text x="1057" y="726" class="mb">+provider : string</text>
+<text x="1057" y="743" class="mb">+recupereLe : string</text>
+<text x="1057" y="760" class="mb">+morceaux : Morceau[]</text>
+<line x1="1045" y1="767" x2="1255" y2="767" stroke="#b8901e" stroke-width="1.2"/>
+<rect x="17" y="655" width="266" height="115" rx="5" fill="#fdecec" stroke="#b84040" stroke-width="1.7"/>
+<path d="M17,716 L17,660 Q17,655 22,655 L278,655 Q283,655 283,660 L283,716 Z" fill="#b84040" fill-opacity="0.14"/>
+<text x="150" y="672" class="st">«exception»</text>
+<text x="150" y="691" class="nm">ProviderInconnuError</text>
+<text x="150" y="707" class="fi">src/errors/ProviderInconnuError.js</text>
+<line x1="17" y1="716" x2="283" y2="716" stroke="#b84040" stroke-width="1.2"/>
+<text x="29" y="736" class="mb">+nom : string</text>
+<line x1="17" y1="743" x2="283" y2="743" stroke="#b84040" stroke-width="1.2"/>
+<text x="29" y="763" class="mb">→ HTTP 400</text>
+<rect x="18" y="1115" width="224" height="132" rx="5" fill="#fdecec" stroke="#b84040" stroke-width="1.7"/>
+<path d="M18,1176 L18,1120 Q18,1115 23,1115 L237,1115 Q242,1115 242,1120 L242,1176 Z" fill="#b84040" fill-opacity="0.14"/>
+<text x="130" y="1132" class="st">«exception»</text>
+<text x="130" y="1151" class="nm">ErreurProvider</text>
+<text x="130" y="1167" class="fi">src/errors/ErreurProvider.js</text>
+<line x1="18" y1="1176" x2="242" y2="1176" stroke="#b84040" stroke-width="1.2"/>
+<text x="30" y="1196" class="mb">+provider : string</text>
+<text x="30" y="1213" class="mb">+codeHttp : int</text>
+<line x1="18" y1="1220" x2="242" y2="1220" stroke="#b84040" stroke-width="1.2"/>
+<text x="30" y="1240" class="mb">→ HTTP 502 / 504</text>
+<rect x="542" y="1385" width="175" height="202" rx="5" fill="#fff7e0" stroke="#b8901e" stroke-width="1.7"/>
+<path d="M542,1446 L542,1390 Q542,1385 547,1385 L712,1385 Q717,1385 717,1390 L717,1446 Z" fill="#b8901e" fill-opacity="0.14"/>
+<text x="630" y="1402" class="st">«entity»</text>
+<text x="630" y="1421" class="nm">Morceau</text>
+<text x="630" y="1437" class="fi">src/models/Morceau.js</text>
+<line x1="542" y1="1446" x2="717" y2="1446" stroke="#b8901e" stroke-width="1.2"/>
+<text x="554" y="1466" class="mb">+rang : int</text>
+<text x="554" y="1483" class="mb">+titre : string</text>
+<text x="554" y="1500" class="mb">+artiste : string</text>
+<text x="554" y="1517" class="mb">+album : string</text>
+<text x="554" y="1534" class="mb">+image : string</text>
+<text x="554" y="1551" class="mb">+duree : string</text>
+<text x="554" y="1568" class="mb">+lien : string</text>
+<line x1="542" y1="1575" x2="717" y2="1575" stroke="#b8901e" stroke-width="1.2"/>
+<rect x="30" y="1385" width="300" height="250" rx="5" fill="#fff" stroke="#ccc"/>
+<text x="42" y="1407" style="font-size:13px;font-weight:700">Légende</text>
+<path d="M44,1429 L104,1429" fill="none" stroke="#2f5fb3" stroke-width="1.5" stroke-dasharray="7 5" marker-end="url(#triangle)"/>
+<text x="116" y="1433" style="font-size:12px">réalisation (implémente)</text>
+<path d="M44,1453 L104,1453" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#ouverte)"/>
+<text x="116" y="1457" style="font-size:12px">association (utilise)</text>
+<path d="M44,1477 L104,1477" fill="none" stroke="#777" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ouverte)"/>
+<text x="116" y="1481" style="font-size:12px">dépendance (crée, lance, HTTP)</text>
+<path d="M44,1501 L104,1501" fill="none" stroke="#333" stroke-width="1.5" marker-start="url(#losange)"/>
+<text x="116" y="1505" style="font-size:12px">agrégation (contient)</text>
+<path d="M44,1525 L104,1525" fill="none" stroke="#333" stroke-width="1.5" marker-start="url(#plein)" marker-end="url(#ouverte)"/>
+<text x="116" y="1529" style="font-size:12px">composition (crée et possède)</text>
+<rect x="44" y="1552" width="14" height="14" rx="3" fill="#4f5d75" fill-opacity="0.25" stroke="#4f5d75"/>
+<text x="64" y="1563" style="font-size:12px">module</text>
+<rect x="184" y="1552" width="14" height="14" rx="3" fill="#3a6fc4" fill-opacity="0.25" stroke="#3a6fc4"/>
+<text x="204" y="1563" style="font-size:12px">page (navigateur)</text>
+<rect x="44" y="1572" width="14" height="14" rx="3" fill="#7d5cc6" fill-opacity="0.25" stroke="#7d5cc6"/>
+<text x="64" y="1583" style="font-size:12px">contrôleur / service</text>
+<rect x="184" y="1572" width="14" height="14" rx="3" fill="#2f5fb3" fill-opacity="0.25" stroke="#2f5fb3"/>
+<text x="204" y="1583" style="font-size:12px">interface</text>
+<rect x="44" y="1592" width="14" height="14" rx="3" fill="#3c8a55" fill-opacity="0.25" stroke="#3c8a55"/>
+<text x="64" y="1603" style="font-size:12px">fournisseur</text>
+<rect x="184" y="1592" width="14" height="14" rx="3" fill="#b8901e" fill-opacity="0.25" stroke="#b8901e"/>
+<text x="204" y="1603" style="font-size:12px">donnée</text>
+<rect x="44" y="1612" width="14" height="14" rx="3" fill="#b84040" fill-opacity="0.25" stroke="#b84040"/>
+<text x="64" y="1623" style="font-size:12px">erreur</text>
+<text x="190" y="1623" style="font-size:11.5px;fill:#555">+ public   − privé</text>
+</svg>
