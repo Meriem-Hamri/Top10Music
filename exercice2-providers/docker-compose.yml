@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8083:8000"
+    environment:
+      REDIS_URL: redis://redis:6379   # « redis » = nom du service ci-dessous
+      CACHE_TTL: 300
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:7-alpine

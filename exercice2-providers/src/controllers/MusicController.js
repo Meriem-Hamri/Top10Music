@@ -11,7 +11,7 @@ export class MusicController {
   async getTop10(req, res) {
     try {
       const reponse = await this.#service.getTop10(req.query.provider, req.query.limit);
-      res.set('Cache-Control', 'no-store');   // chaque appel doit vraiment rappeler le fournisseur
+      res.set('Cache-Control', 'no-store');   // pas de cache navigateur : le cache est géré côté serveur (Redis)
       res.json(reponse);
     } catch (err) {
       this.#envoyerErreur(err, res);

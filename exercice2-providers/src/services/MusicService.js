@@ -18,7 +18,7 @@ export class MusicService {
   async getTop10(provider, limit) {
     const p = this.#choisirProvider(provider);
     const morceaux = await p.getTop(this.#bornerLimit(limit));
-    return new ReponseTop10(p.nom, morceaux);
+    return new ReponseTop10(p.nom, morceaux, morceaux.recupereLe);
   }
 
   #choisirProvider(nom) {

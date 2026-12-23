@@ -1,17 +1,46 @@
 # Exercice 2 : Top 10 multi-fournisseurs (Apple + Spotify)
 
-Même principe que l'exercice 1, mais avec deux sources au choix et une architecture en couches : `MusicController` → `MusicService` → `IMusicProvider` (Apple, Spotify). La conception et les diagrammes sont dans [CONCEPTION.md](CONCEPTION.md).
+Même principe que l'exercice 1, mais avec deux sources au choix et une architecture en couches : `MusicController` → `MusicService` → `IMusicProvider` (Apple, Spotify), avec un **cache Redis** devant les fournisseurs. La conception et les diagrammes sont dans [CONCEPTION.md](CONCEPTION.md).
 
 ## Lancer
+
+Avec Docker Compose (application + Redis) :
+
+```powershell
+docker compose up -d --build     # http://localhost:8083
+```
+
+Sans Docker Compose (sans Redis, l'application fonctionne aussi, mais sans cache) :
 
 ```powershell
 npm install
 npm start            # http://localhost:8000
 ```
 
+## Cache Redis
+
+| Variable | Rôle | Défaut |
+|---|---|---|
+| `REDIS_URL` | Adresse de Redis | `redis://localhost:6379` |
+| `CACHE_TTL` | Durée de vie d'un classement, en secondes | `300` |
+
+- Clé : `top10:<provider>:<limit>`, par exemple `top10:spotify:10`.
+- `recupereLe` est la date du véritable appel au fournisseur, pas celle de la réponse.
+- Les erreurs (502, 504) ne sont jamais mises en cache.
+- Si Redis est arrêté ou ne répond pas en 500 ms, le fournisseur est appelé directement.
+
+Observer le cache :
+
 ```powershell
-docker build -t top10-providers .
-docker run -d --name top10-providers -p 127.0.0.1:8082:8000 top10-providers   # http://localhost:8082
+docker compose logs -f app
+```
+
+```powershell
+docker compose exec redis redis-cli --scan
+```
+
+```powershell
+docker compose exec redis redis-cli ttl top10:spotify:10
 ```
 
 ## API

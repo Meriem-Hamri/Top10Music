@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" width="900" height="900" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1100" width="1100" height="1100" font-family="Segoe UI, Helvetica, Arial, sans-serif">
   <defs>
     <!-- icône UML de composant -->
     <g id="icone">
@@ -11,7 +11,7 @@
     </marker>
   </defs>
 
-  <rect width="900" height="900" fill="#ffffff"/>
+  <rect width="1100" height="1100" fill="#ffffff"/>
 
   <!-- ===================== Navigateur ===================== -->
   <rect x="300" y="12" width="300" height="104" rx="6" fill="#f3f6fc" stroke="#7a8db5" stroke-dasharray="6 4"/>
@@ -31,7 +31,7 @@
   <text x="480" y="188" font-size="12" fill="#444" font-family="Consolas, monospace">GET /api/top10?provider&amp;limit</text>
 
   <!-- ===================== Conteneur Docker ===================== -->
-  <rect x="60" y="208" width="780" height="548" rx="8" fill="#faf8ff" stroke="#8a6fc4" stroke-dasharray="7 4"/>
+  <rect x="60" y="208" width="780" height="748" rx="8" fill="#faf8ff" stroke="#8a6fc4" stroke-dasharray="7 4"/>
   <text x="74" y="228" font-size="12" fill="#5c4596">«execution environment» Conteneur Docker · Node.js 22 · port 8000</text>
 
   <!-- Music REST API -->
@@ -62,6 +62,26 @@
   <circle cx="450" cy="574" r="11" fill="#fff" stroke="#333" stroke-width="1.6"/>
   <text x="480" y="570" font-size="14" font-weight="700">IMusicProvider</text>
   <text x="480" y="588" font-size="12" fill="#444" font-family="Consolas, monospace">getTop(limit)</text>
+  <!-- Cache Provider : fournit IMusicProvider et l'utilise -->
+  <line x1="450" y1="585" x2="450" y2="620" stroke="#333" stroke-width="1.4"/>
+  <rect x="300" y="620" width="300" height="74" rx="4" fill="#e8f6ec" stroke="#333" stroke-width="1.4"/>
+  <use href="#icone" x="572" y="627"/>
+  <text x="450" y="642" font-size="12" text-anchor="middle" fill="#555">«component»</text>
+  <text x="450" y="663" font-size="15" font-weight="700" text-anchor="middle">Cache Provider</text>
+  <text x="450" y="682" font-size="11" text-anchor="middle" fill="#555">CacheProvider</text>
+  <line x1="450" y1="694" x2="450" y2="758" stroke="#333" stroke-width="1.4"/>
+  <path d="M432,774 A18,18 0 0 1 468,774" fill="none" stroke="#333" stroke-width="1.6"/>
+  <circle cx="450" cy="774" r="11" fill="#fff" stroke="#333" stroke-width="1.6"/>
+  <text x="480" y="770" font-size="14" font-weight="700">IMusicProvider</text>
+  <text x="480" y="788" font-size="12" fill="#444" font-family="Consolas, monospace">getTop(limit)</text>
+  <line x1="600" y1="657" x2="888" y2="657" stroke="#555" stroke-width="1.3" stroke-dasharray="6 4" marker-end="url(#fleche)"/>
+  <text x="745" y="649" font-size="11" text-anchor="middle" fill="#555">«TCP 6379» GET / SET EX</text>
+  <rect x="890" y="622" width="180" height="70" rx="4" fill="#fdecec" stroke="#333" stroke-width="1.4"/>
+  <text x="980" y="644" font-size="11" text-anchor="middle" fill="#555">«container»</text>
+  <text x="980" y="663" font-size="15" font-weight="700" text-anchor="middle">Redis 7</text>
+  <text x="980" y="681" font-size="11" text-anchor="middle" fill="#555">cache avec TTL</text>
+
+  <g transform="translate(0,200)">
   <!-- les deux providers fournissent IMusicProvider -->
   <polyline points="450,585 450,610 250,610 250,642" fill="none" stroke="#333" stroke-width="1.4"/>
   <polyline points="450,610 650,610 650,642" fill="none" stroke="#333" stroke-width="1.4"/>
@@ -103,6 +123,8 @@
   <text x="740" y="829" font-size="11" text-anchor="middle" fill="#555">«external system»</text>
   <text x="740" y="847" font-size="13" font-weight="700" text-anchor="middle">Spotify oEmbed</text>
   <text x="740" y="863" font-size="11" text-anchor="middle" fill="#555">JSON (pochettes)</text>
+
+  </g>
 
   <!-- ===================== Légende ===================== -->
   <g transform="translate(640,22)">
