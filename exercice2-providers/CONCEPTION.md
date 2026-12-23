@@ -7,9 +7,8 @@ L'exercice 1 récupérait le Top 10 chez Apple, avec toute la logique dans une s
 | Couche | Élément | Responsabilité |
 |---|---|---|
 | Démarrage | `server.js` | Crée les objets (providers → service → contrôleur), déclare les routes Express et démarre le serveur sur le port 8000 |
-| Présentation | `PageTop10` (`public/index.html`) | Laisse choisir Apple ou Spotify, appelle `/api/top10` et affiche la liste |
 | Web | `MusicController` | Reçoit `GET /api/top10?provider=&limit=`, appelle le service, renvoie le JSON ou l'erreur avec le bon code HTTP (400, 502, 504) |
-| Métier | `IMusicService` / `MusicService` | Borne `limit` (1 à 50), choisit le fournisseur demandé, date la réponse |
+| Métier | `MusicService` | Borne `limit` (1 à 50), choisit le fournisseur demandé, date la réponse |
 | Contrat | `IMusicProvider` | Le contrat commun à tous les fournisseurs : `getTop(limit)` renvoie des `Morceau` |
 | Fournisseur | `AppleProvider` | Appelle le flux RSS d'Apple et convertit son JSON en `Morceau` |
 | Fournisseur | `SpotifyProvider` | Lit la page du lecteur Spotify, en extrait la liste des titres, récupère les pochettes (oEmbed) et convertit en `Morceau` |
@@ -38,16 +37,17 @@ Le navigateur ne voit que `IMusicApi` : il ignore l'existence d'Apple et de Spot
 
 ## 3. Diagramme de classes
 
+Le diagramme de classes ne montre que le code **côté serveur** (Node.js). La page `public/index.html` tourne dans le navigateur et ne communique avec le serveur que par HTTP : elle apparaît dans le diagramme de composants, pas ici.
+
 ![Diagramme de classes](diagramme-classes.svg)
 
 **Lecture du diagramme**
 
 - Chaque classe indique sous son nom **le fichier qui l'implémente** (`src/controllers/MusicController.js`, etc.).
 - `server.js` (module) est le **point d'assemblage** : il crée les providers, les donne au `MusicService`, donne le service au `MusicController`, puis branche le contrôleur sur la route `GET /api/top10` (voir la note). C'est l'**injection de dépendances** : aucune classe ne crée elle-même ce dont elle a besoin. Le losange plein vers `MusicController` est une **composition** : le contrôleur est créé et gardé par le serveur.
-- `PageTop10` (dans `public/index.html`) appelle le contrôleur **par HTTP**, pas par un appel de méthode : d'où la dépendance «HTTP».
 
-- `<|..` (pointillé, tête creuse) : **réalisation**. `MusicService` implémente `IMusicService` ; `AppleProvider` et `SpotifyProvider` implémentent `IMusicProvider`.
-- `-->` : **association**. Le contrôleur utilise le service à travers son interface, sans connaître `MusicService`.
+- `<|..` (pointillé, tête creuse) : **réalisation**. `AppleProvider` et `SpotifyProvider` implémentent `IMusicProvider`.
+- `-->` : **association**. Le contrôleur garde une référence vers `MusicService` et lui délègue tout le travail. Il n'y a qu'une seule implémentation du service, donc pas d'interface entre les deux dans le diagramme de classes : l'interface `IMusicService` reste dans le diagramme de composants, où elle décrit le contrat entre les deux composants.
 - `o--` : **agrégation**. Le service garde la liste des fournisseurs (`"apple"`, `"spotify"`) et choisit celui demandé avec `choisirProvider()`. La réponse regroupe de 1 à 50 `Morceau`.
 - `..>` : **dépendance** (crée, lance).
 - `+` public, `-` privé : seules `getTop10` et `getTop` sont visibles de l'extérieur ; le reste (conversion, extraction, pochettes) est interne à chaque classe.
@@ -55,7 +55,44 @@ Le navigateur ne voit que `IMusicApi` : il ignore l'existence d'Apple et de Spot
 - `ErreurProvider` est traduite par le contrôleur en **502** (fournisseur en erreur) ou **504** (trop lent) ; `ProviderInconnuError` en **400** (`?provider=` inconnu).
 - **Pas de classe abstraite** : les deux providers n'ont pas de code commun à partager, l'interface suffit.
 
-## 4. Correspondance avec l'exercice 1
+## 4. Diagramme de séquence (boîte blanche)
+
+Scénario : l'utilisateur choisit **Apple** et clique sur « Actualiser ». En boîte blanche, on ouvre le serveur et on montre **chaque objet du code, chaque méthode appelée avec ses paramètres, et chaque retour**, y compris les méthodes privées (`choisirProvider`, `convertir`…).
+
+Les participants, de gauche à droite : **Navigateur** (la page), **Server** (Express, `server.js`), **MusicController**, **MusicService**, **AppleProvider**, et **Apple** (le service extérieur qui fournit le classement).
+
+![Diagramme de séquence boîte blanche](diagramme-sequence.svg)
+
+**Notation**
+
+- Flèche pleine à tête pleine : **appel de méthode** (synchrone : l'appelant attend le résultat, ici grâce à `await`).
+- Flèche pointillée : **retour** (valeur renvoyée ou réponse HTTP).
+- Flèche pointillée rouge : **exception** (`throw`).
+- Flèche qui revient sur la même ligne : **appel à soi-même** (une méthode de la même classe).
+- Rectangle étroit sur une ligne de vie : **activation**, c'est-à-dire la période où l'objet travaille.
+- Fragments : `loop` = boucle ; `break` = si la condition est vraie, on exécute ce bloc **et on sort** du scénario.
+
+**Lecture, étape par étape**
+
+1. **Navigateur.** Le clic lance `charger()`, qui envoie la requête **HTTP GET `/api/top10?provider=apple`** au Server.
+2. **Server → MusicController.** La route déclarée dans `server.js` appelle `controller.getTop10(req, res)`.
+3. **Contrôleur → service.** Le contrôleur passe seulement les données utiles : `service.getTop10("apple", limit)`. Il ne fait aucun traitement métier.
+4. **Service.** `#choisirProvider("apple")` cherche le fournisseur dans sa table.
+   - `break` : si le nom est inconnu, le service lance `ProviderInconnuError` ; le contrôleur l'attrape et `#envoyerErreur` répond **HTTP 400**. Le scénario s'arrête là.
+   - Sinon, `#bornerLimit(limit)` ramène la limite entre 1 et 50 (ici 10).
+5. **Fournisseur.** Le service appelle `getTop(10)` **à travers l'interface `IMusicProvider`**. `AppleProvider` envoie `fetch(URL)` à **Apple**, qui répond **HTTP 200 + JSON** ; puis `await reponse.json()` et `convertir(json)`, qui crée un `Morceau` par entrée du flux (`loop`).
+6. **`break` : panne du fournisseur.** Délai de 10 s dépassé, réponse HTTP non 2xx ou format inattendu : `AppleProvider` lance `ErreurProvider`, l'erreur remonte au contrôleur à travers les `await`, et `#envoyerErreur` répond **HTTP 502 ou 504**.
+7. **Réponse.** `getTop` renvoie `Morceau[]`. Le service crée la `ReponseTop10` (`new ReponseTop10("apple", morceaux)`) et la renvoie. Le contrôleur ajoute `Cache-Control: no-store` et fait `res.json(reponse)` : le Server envoie **HTTP 200 + JSON** au Navigateur.
+8. **Affichage.** La page lit le corps avec `await reponse.json()`, puis appelle `afficher(data)`.
+
+Avec `provider=spotify`, le scénario est identique : seule la ligne de vie `AppleProvider` serait remplacée par `SpotifyProvider`. Le service appelle `getTop(10)` de la même façon, c'est le polymorphisme apporté par l'interface.
+
+**Ce que le diagramme montre sur la conception**
+
+- Chaque objet ne parle qu'à son **voisin direct** : le Navigateur ne parle qu'au Server, le contrôleur qu'au service, le service qu'au provider. Seul `AppleProvider` parle à Apple.
+- Les erreurs sont **lancées** là où elles se produisent (service, provider) et **traduites en code HTTP à un seul endroit** : `MusicController.#envoyerErreur`.
+
+## 5. Correspondance avec l'exercice 1
 
 | Exercice 1 (`server.js`) | Exercice 2 |
 |---|---|
@@ -66,7 +103,7 @@ Le navigateur ne voit que `IMusicApi` : il ignore l'existence d'Apple et de Spot
 | `{ recupereLe, morceaux }` | `ReponseTop10` (+ `provider`) |
 | — (nouveau) | `SpotifyProvider` |
 
-## 5. Arborescence du code
+## 6. Arborescence du code
 
 ```
 exercice2-providers/
@@ -74,9 +111,8 @@ exercice2-providers/
 ├── public/index.html                  ← PageTop10
 ├── src/
 │   ├── controllers/MusicController.js
-│   ├── services/IMusicService.js       (interface, JSDoc)
 │   ├── services/MusicService.js
-│   ├── providers/IMusicProvider.js     (interface, JSDoc)
+│   ├── providers/IMusicProvider.js     (interface + verifierProvider)
 │   ├── providers/AppleProvider.js
 │   ├── providers/SpotifyProvider.js
 │   ├── models/Morceau.js

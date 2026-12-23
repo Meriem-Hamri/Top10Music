@@ -1,6 +1,6 @@
 # Exercice 2 : Top 10 multi-fournisseurs (Apple + Spotify)
 
-Même principe que l'exercice 1, mais avec deux sources au choix et une architecture en couches : `MusicController` → `IMusicService` → `IMusicProvider` (Apple, Spotify). La conception et les diagrammes sont dans [CONCEPTION.md](CONCEPTION.md).
+Même principe que l'exercice 1, mais avec deux sources au choix et une architecture en couches : `MusicController` → `MusicService` → `IMusicProvider` (Apple, Spotify). La conception et les diagrammes sont dans [CONCEPTION.md](CONCEPTION.md).
 
 ## Lancer
 
